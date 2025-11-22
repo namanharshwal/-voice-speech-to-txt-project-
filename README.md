@@ -382,6 +382,12 @@ SpeechRecognition Library: https://github.com/Uberi/speech_recognition
 
 ROS2 Humble Docs: https://docs.ros.org/en/humble/
 
+## 👤 Author
+
+**Naman Harshwal**
+- GitHub: [@namanharshwal](https://github.com/namanharshwal)
+- Email: 142438943+Naman-Harshwal@users.noreply.github.com
+
 🤝 Contributing
 Issues and pull requests are welcome! This project is actively maintained for robotics competitions and research.
 

@@ -1,367 +1,314 @@
-# -voice-speech-to-txt-project-
-🏗️ System Architecture
-text
-┌─────────────────────────────────────────────────────────────┐
-│                    VOICE INTERACTION SYSTEM                  │
-└─────────────────────────────────────────────────────────────┘
+This is a ROS2-based Speech-to-Text and Text-to-Speech system with two main packages:
 
-    Microphone Input
-          ↓
-┌──────────────────────────┐
-│ speech_recognition_node   │ ← Google Speech API
-└──────────┬───────────────┘
-           │ /recognized_text (std_msgs/String)
-           ↓
-┌──────────────────────────┐
-│      nlp_node            │ ← Intent & Entity Extraction
-└──────────┬───────────────┘
-           ↓
-┌──────────────────────────┐
-│ dialogue_management_node │ ← Conversation Logic
-└──────────┬───────────────┘
-           │ Action Call
-           ↓
-┌──────────────────────────┐
-│    tts_node (Client)     │
-└──────────┬───────────────┘
-           │
-           ↓
-┌──────────────────────────┐
-│ parler_tts_server        │ ← Parler TTS + PyTorch
-└──────────┬───────────────┘
-           ↓
-    Audio Output (Speakers)
-📦 Package Structure
-text
--voice-speech-to-txt-project-/
-├── LICENSE                     # Apache-2.0 License
-├── README.md                   # Project overview
-└── src/
-    ├── parler_tts_ros/         # Text-to-Speech Package
-    │   ├── launch/
-    │   │   └── parler_tts_server.launch.py
-    │   ├── parler_tts_ros/
-    │   │   ├── __init__.py
-    │   │   ├── model_download.py
-    │   │   ├── parler_tts_client.py
-    │   │   └── parler_tts_server.py (360 lines - Main TTS)
-    │   ├── resource/
-    │   ├── test/
-    │   ├── install.sh          # Dependency installation script
-    │   ├── LICENSE
-    │   ├── package.xml
-    │   ├── README.md           # Detailed TTS documentation
-    │   ├── setup.cfg
-    │   └── setup.py
-    │
-    └── speech_recognition_pkg/  # Speech Recognition Package
-        ├── launch/
-        │   └── chatbot_launch.py
-        ├── speech_recognition_pkg/
-        │   ├── __init__.py
-        │   ├── dialogue_management_node.py
-        │   ├── nlp_node.py
-        │   ├── speech_recognition_node.py (35 lines - Main STT)
-        │   └── tts_node.py
-        ├── resource/
-        ├── test/
-        ├── package.xml
-        ├── setup.cfg
-        └── setup.py
-⚙️ System Requirements
-Environment
-Component	Version
-OS	Ubuntu 22.04 (Jammy Jellyfish)
-ROS2	Humble Hawksbill
-Python	3.10
-Hardware	Microphone, Speakers/Audio Output
-Optional	NVIDIA GPU (for faster TTS inference)
-Hardware Notes
-Microphone: Any USB or built-in microphone
+parler_tts_ros - Text-to-Speech using Parler TTS models
 
-GPU: CUDA-compatible GPU significantly speeds up TTS (10-50x faster)
+speech_recognition_pkg - Speech recognition with dialogue management
 
-CPU-only mode: Works but slower; use parler-tiny-v1-jenny model
+📋 COMMAND SEQUENCE FOR SETUP AND EXECUTION
+Prerequisites
+OS: Ubuntu 22.04 (Jammy Jellyfish)
 
-🚀 Installation Guide
-Step 1: Create ROS2 Workspace
+ROS2: Humble Hawksbill
+
+Python: 3.10
+
+Step-by-Step Setup Commands
 bash
+# 1. Create ROS2 workspace (if not exists)
 mkdir -p ~/colcon_ws/src
 cd ~/colcon_ws/src
-Step 2: Clone Repository
-bash
+
+# 2. Clone the repository
 git clone https://github.com/namanharshwal/-voice-speech-to-txt-project-.git
-Step 3: Install Parler TTS Dependencies
-bash
+cd -voice-speech-to-txt-project-
+
+# 3. Install parler_tts_ros dependencies
 cd ~/colcon_ws/src/-voice-speech-to-txt-project-/src/parler_tts_ros
 bash install.sh
-⚠️ Warning: This step takes 5-15 minutes as it:
+# Note: This will take time as it downloads ML models
 
-Installs PyTorch, transformers, and ML libraries
-
-Clones sobits_msgs dependency
-
-May change existing torch installation versions
-
-Step 4: Install Speech Recognition Dependencies
-bash
-# Install system dependencies for PyAudio
-sudo apt-get update
-sudo apt-get install -y portaudio19-dev python3-pyaudio
-
-# Install Python packages
+# 4. Install speech_recognition_pkg dependencies
 pip3 install SpeechRecognition
 pip3 install pyaudio
 pip3 install pyttsx3
 pip3 install spacy
-
-# Download spaCy language model
 python3 -m spacy download en_core_web_sm
-Step 5: Build Workspace
-bash
+
+# 5. Build the workspace
 cd ~/colcon_ws
 colcon build --symlink-install
-source ~/colcon_ws/install/setup.bash
-Step 6: Download TTS Models (CRITICAL!)
-bash
-ros2 run parler_tts_ros model_download
-⚠️ Important: Wait for this to complete (5-20 minutes depending on internet speed). Models are downloaded from HuggingFace Hub.
 
-🎯 Quick Start Usage
-Launch Sequence
-Terminal 1 - Start TTS Server:
+# 6. Source the workspace
+source ~/colcon_ws/install/setup.bash
+
+# 7. Download Parler TTS language models (CRITICAL - takes time!)
+ros2 run parler_tts_ros model_download
+Execution Commands
+Terminal 1 - Start Text-to-Speech Server:
 
 bash
 source ~/colcon_ws/install/setup.bash
 ros2 launch parler_tts_ros parler_tts_server.launch.py
-⏳ Wait for: "Ready to ParlerTTS in: X.XX seconds" message
-
+# Wait for "Ready to ParlerTTS in" message before proceeding
 Terminal 2 - Start Speech Recognition System:
 
 bash
 source ~/colcon_ws/install/setup.bash
 ros2 launch speech_recognition_pkg chatbot_launch.py
-Terminal 3 - Monitor Recognized Text (Optional):
+Terminal 3 - Test Speech Recognition Node Individually:
+
+bash
+source ~/colcon_ws/install/setup.bash
+ros2 run speech_recognition_pkg speech_recognition_node
+Terminal 4 - Monitor recognized text:
 
 bash
 source ~/colcon_ws/install/setup.bash
 ros2 topic echo /recognized_text
-🔧 Configuration & Customization
-Change TTS Voice Model
-Edit src/parler_tts_ros/parler_tts_ros/model_download.py:
+📁 COMPLETE FILE STRUCTURE WITH CODE ANALYSIS
+Package 1: parler_tts_ros
+install.sh (31 lines)
+bash
+#!/bin/bash
+echo "╔══╣ Install: Parler_tts_ros (STARTING) ╠══╗"
 
+# System dependencies
+sudo apt update -y
+sudo apt install -y ros-humble-vision-msgs
+
+# Python dependencies
+pip3 install numpy==1.23.5
+pip3 install soundfile
+pip3 install pygame
+pip3 install git+https://github.com/getuka/RubyInserter.git
+
+# Clone sobits_msgs dependency
+cd ~/colcon_ws/src/
+git clone -b humble-devel https://github.com/TeamSOBITS/sobits_msgs.git
+
+# Install Parler TTS and PyTorch
+pip3 install parler_tts==0.2.3
+pip3 uninstall -y torch torchvision torchaudio
+pip3 install torch torchvision torchaudio
+pip3 install transformers==4.46.1
+
+echo "╚══╣ Install: Parler_tts_ros (FINISHED) ╠══╝"
+package.xml
+Package name: parler_tts_ros
+
+Build type: ament_python
+
+Test dependencies: ament_copyright, ament_flake8, ament_pep257, python3-pytest
+
+parler_tts_server.py (360 lines - Main TTS Server)
+Key Features:
+
+ROS2 Action Server for Text-to-Speech
+
+Supports multiple language models (English/Japanese)
+
+Uses Parler TTS for high-quality voice synthesis
+
+Real-time audio playback using pygame mixer
+
+GPU/CPU device selection with torch
+
+Configurable speaker voice and speech characteristics
+
+Main Components:
+
+ParlerTTSActionServer class with action server implementation
+
+Audio generation using ParlerTTSForConditionalGeneration
+
+Model compilation with torch.compile for optimization
+
+Japanese text processing with ruby insertion
+
+Feedback mechanism for playback progress
+
+model_download.py
+Downloads Parler TTS pre-trained models from HuggingFace
+
+parler_tts_client.py
+Action client for testing TTS server
+
+launch/parler_tts_server.launch.py
+Launch file to start the TTS action server with parameters
+
+Package 2: speech_recognition_pkg
+speech_recognition_node.py (35 lines)
 python
-model_name = "parler-tts/parler-tts-mini-v1"  # Change this line
-Available Models:
+import rclpy
+from rclpy.node import Node
+import speech_recognition as sr
+from std_msgs.msg import String
 
-Model	Description	Speaker Options	Best For
-parler-tts/parler-tts-mini-v1	Default mini model	34 speakers	Balanced quality/speed
-parler-tts/parler-mini-v1-jenny	Jenny voice only	Jenny	Female voice
-parler-tts/parler-tts-mini-expresso	Emotional expressions	Jerry, Thomas, Talia, Elisabeth	Emotional speech
-parler-tts/parler-tiny-v1-jenny	CPU-optimized	Jenny	CPU-only systems
-2121-8/japanese-parler-tts-mini	Japanese language	JSUT	Japanese TTS
-Full model list
+class SpeechRecognitionNode(Node):
+    def __init__(self):
+        super().__init__('speech_recognition_node')
+        self.recognizer = sr.Recognizer()
+        self.microphone = sr.Microphone()
+        self.publisher = self.create_publisher(String, 'recognized_text', 10)
+        self.timer = self.create_timer(1.0, self.listen_and_recognize)
+    
+    def listen_and_recognize(self):
+        try:
+            with self.microphone as source:
+                self.get_logger().info('Listening...')
+                audio = self.recognizer.listen(source, timeout=5.0)
+                text = self.recognizer.recognize_google(audio)
+                msg = String()
+                msg.data = text
+                self.publisher.publish(msg)
+                self.get_logger().info(f'Recognized: {text}')
+        except Exception as e:
+            self.get_logger().error(f'Speech recognition error: {str(e)}')
+Key Features:
 
-Customize Voice Characteristics
-Edit src/parler_tts_ros/launch/parler_tts_server.launch.py:
+Uses Google Speech Recognition API
 
-python
-DeclareLaunchArgument(
-    'description',
-    default_value='Jenna delivers a slightly expressive and animated speech with a moderate speed and pitch. The recording is of very high quality, with the speaker voice sounding clear and very close up.',
-),
-Customization Options:
+Publishes recognized text to /recognized_text topic
 
-Gender: "A male speaker..." or "A female speaker..."
+5-second timeout for listening
 
-Specific Speaker: "Alisa. fast speed. Expression is rich..."
+Continuous listening loop (1 Hz)
 
-Speed: "very slow", "slow", "moderate", "fast", "very fast"
+nlp_node.py
+Natural Language Processing node for intent recognition and entity extraction
 
-Pitch: "very low pitch", "low pitch", "moderate pitch", "high pitch"
+dialogue_management_node.py
+Manages conversation flow and dialogue state
 
-Quality: "very clear audio", "clear audio", "slightly noisy", "very noisy audio"
+tts_node.py
+Text-to-Speech output node (likely interfaces with parler_tts_ros)
 
-Emotions (expresso model): "happy", "sad", "confused", "laughing", "whisper", "emphasis"
+package.xml
+Package name: speech_recognition_pkg
 
-Example Custom Descriptions:
+Build type: ament_python
 
-python
-# Fast, energetic female voice
-"A female speaker delivers an expressive and animated speech with a fast speed and high pitch. The recording is of very high quality."
+Entry points: 4 executable nodes
 
-# Calm male narrator
-"A male speaker delivers a calm and steady speech with a slow speed and low pitch. The audio is very clear."
+setup.py
+Defines 4 entry points:
 
-# Specific speaker (Alisa)
-"Alisa. fast speed. Expression is rich. The speaking voice is clear."
-Text Input Best Practices
-✅ Do:
+speech_recognition_node
 
-End sentences with period (.) or Japanese period (。)
+nlp_node
 
-Use words: "one, two, three" instead of "1, 2, 3"
+dialogue_management_node
 
-Use punctuation for prosody: commas add pauses
+tts_node
 
-Keep sentences reasonable length (5-50 words)
+launch/chatbot_launch.py
+Launches all speech recognition pipeline nodes together
 
-❌ Don't:
+🔧 DEPENDENCIES SUMMARY
+System Dependencies
+ROS2 Humble
 
-Send single-word requests (takes longer to generate)
+ros-humble-vision-msgs
 
-Use all caps (may affect pronunciation)
+Python 3.10
 
-Mix languages in one sentence
+PyAudio (for microphone input)
 
-📊 Dependencies Reference
-Python Packages
+PortAudio (system library for PyAudio)
+
+Python Dependencies
 text
-# TTS Core
+# Core TTS dependencies
 parler_tts==0.2.3
-torch
-torchvision
-torchaudio
+torch, torchvision, torchaudio
 transformers==4.46.1
 numpy==1.23.5
 soundfile
 pygame
 
-# Speech Recognition
+# Speech Recognition dependencies
 SpeechRecognition
 pyaudio
 pyttsx3
 
-# NLP
+# NLP dependencies
 spacy
-en_core_web_sm
+en_core_web_sm (spaCy model)
 
-# Japanese Support
+# Japanese text processing
 rubyinserter
-ROS2 Packages
-bash
-ros-humble-vision-msgs
-External Dependencies
-sobits_msgs: https://github.com/TeamSOBITS/sobits_msgs
+ROS2 Dependencies
+sobits_msgs (custom messages from TeamSOBITS)
 
-sobits_interfaces: Provides TextToSpeech action definition
+sobits_interfaces (for TextToSpeech action)
 
-🧪 Testing & Troubleshooting
-Test Individual Nodes
-Test Speech Recognition Only:
+std_msgs
 
-bash
-ros2 run speech_recognition_pkg speech_recognition_node
-Speak into microphone and check terminal output.
+🎯 USAGE NOTES
+Parler TTS Model Selection
+Available models:
 
-Test TTS Server:
+English Mini (default): parler-tts/parler-tts-mini-v1
 
-bash
-# Terminal 1
-ros2 launch parler_tts_ros parler_tts_server.launch.py
+English Mini Jenny: parler-tts/parler-mini-v1-jenny
 
-# Terminal 2 - Send test action goal
-ros2 run parler_tts_ros parler_tts_client
-Common Issues
-1. "ModuleNotFoundError: No module named 'parler_tts'"
+Emotional: parler-tts/parler-tts-mini-expresso
 
-bash
-pip3 install parler_tts==0.2.3
-2. "PyAudio installation failed"
+CPU-optimized: parler-tts/parler-tiny-v1-jenny
 
-bash
-sudo apt-get install portaudio19-dev
-pip3 install pyaudio
-3. "CUDA out of memory"
+Japanese Mini: 2121-8/japanese-parler-tts-mini
 
-Switch to CPU-only model: parler-tiny-v1-jenny
+Voice Configuration
+Edit parler_tts_server.launch.py to customize:
 
-Or reduce batch size in code
+Speaker gender (male/female or specific name)
 
-4. "Microphone not detected"
+Speech speed, pitch, expressiveness
 
-bash
-# List audio devices
-python3 -c "import pyaudio; p = pyaudio.PyAudio(); print([p.get_device_info_by_index(i)['name'] for i in range(p.get_device_count())])"
-5. "TTS model not loading"
+Audio quality parameters
 
-Ensure model_download completed successfully
+Text Input Guidelines
+End sentences with period (.) or Japanese period (。)
 
-Check ~/.cache/huggingface/hub/ for downloaded models
+Use words instead of numbers (e.g., "one" instead of "1")
 
-Re-run: ros2 run parler_tts_ros model_download
+Single-word generation takes longer
 
-6. "Google Speech Recognition timeout"
-
-Check internet connection (uses online API)
-
-Adjust timeout in speech_recognition_node.py:
-
-python
-audio = self.recognizer.listen(source, timeout=10.0)  # Increase from 5.0
-📖 API Reference
-Topics
-Topic	Type	Description
-/recognized_text	std_msgs/String	Published recognized speech text
-Actions
-Action	Type	Description
-/speech_word	sobits_interfaces/action/TextToSpeech	TTS action server
-Action Goal:
-
-python
-from sobits_interfaces.action import TextToSpeech
-
-goal = TextToSpeech.Goal()
-goal.text = "Hello, this is a test."  # Text to synthesize
-Action Result:
-
-python
-result.success  # bool: True if TTS completed successfully
-result.total_time  # float: Total playback time in seconds
-Action Feedback:
-
-python
-feedback.remaining_time  # float: Remaining playback time
-🎓 Advanced Usage
-Custom NLP Pipeline
-Edit src/speech_recognition_pkg/speech_recognition_pkg/nlp_node.py to add:
-
-Custom intent classification
-
-Named entity recognition
-
-Sentiment analysis
-
-Context management
-
-Dialogue State Management
-Modify dialogue_management_node.py for:
-
-Multi-turn conversations
-
-Context tracking
-
-User preference memory
-
-Dynamic response generation
-
-Integration with Robot Systems
-python
-# Example: Integrate with robot navigation
-class VoiceNavigationNode(Node):
-    def __init__(self):
-        self.subscriber = self.create_subscription(
-            String, 
-            '/recognized_text', 
-            self.voice_callback, 
-            10
-        )
-        # Add navigation action client here
-    
-    def voice_callback(self, msg):
-        if "go to kitchen" in msg.data.lower():
-            # Trigger navigation to kitchen waypoint
-            pass
+🌐 SYSTEM ARCHITECTURE
+text
+┌─────────────────────────┐
+│   Microphone Input      │
+└──────────┬──────────────┘
+           │
+           ▼
+┌─────────────────────────┐
+│ speech_recognition_node │ (Google API)
+└──────────┬──────────────┘
+           │ publishes to /recognized_text
+           ▼
+┌─────────────────────────┐
+│      nlp_node           │ (Intent/Entity extraction)
+└──────────┬──────────────┘
+           │
+           ▼
+┌─────────────────────────┐
+│ dialogue_management_node│ (Conversation logic)
+└──────────┬──────────────┘
+           │
+           ▼
+┌─────────────────────────┐
+│      tts_node           │ (Action client)
+└──────────┬──────────────┘
+           │ calls action
+           ▼
+┌─────────────────────────┐
+│  parler_tts_server      │ (Parler TTS inference)
+└──────────┬──────────────┘
+           │
+           ▼
+┌─────────────────────────┐
+│    Audio Output         │ (pygame mixer)
+└─────────────────────────┘
 🌟 Key Features
 ✅ Real-time Speech Recognition using Google Speech API
 ✅ High-quality TTS with Parler TTS models

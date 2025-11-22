@@ -275,7 +275,6 @@ Use words instead of numbers (e.g., "one" instead of "1")
 Single-word generation takes longer
 
 ** 🌐 SYSTEM ARCHITECTURE
-text
 ┌─────────────────────────┐
 │   Microphone Input      │
 └──────────┬──────────────┘
@@ -307,8 +306,9 @@ text
            │
            ▼
 ┌─────────────────────────┐
-│    Audio Output         │ (pygame mixer) 
-└─────────────────────────┘  **
+│    Audio Output         │ (pygame mixer)
+└─────────────────────────┘
+
 🌟 Key Features
 ✅ Real-time Speech Recognition using Google Speech API
 ✅ High-quality TTS with Parler TTS models
